@@ -9,6 +9,6 @@ import com.example.BarberPage.model.Servicio;
 
 @Repository
 public interface ServicioRepository extends JpaRepository<Servicio, Integer> {
-    Optional<Servicio> findByNombreServicio(String nombreServicio);
+    Optional<Servicio> findByNombreServicios(String nombreServicio);
     List<Servicio> findByCategoria(String categoria);
 }
