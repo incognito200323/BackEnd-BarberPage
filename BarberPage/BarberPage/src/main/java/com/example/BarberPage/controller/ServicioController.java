@@ -19,9 +19,9 @@ import com.example.BarberPage.service.ServicioService;
 
 import jakarta.validation.Valid;
 
+@CrossOrigin(origins = "*")
 @RestController
 @RequestMapping("/api/v1/servicios")
-@CrossOrigin(origins = "*")
 public class ServicioController {
 
     @Autowired
