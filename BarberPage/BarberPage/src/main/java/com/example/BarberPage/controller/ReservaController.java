@@ -19,7 +19,7 @@ import com.example.BarberPage.service.ReservaService;
 
 import jakarta.validation.Valid;
 
-@CrossOrigin(origins = "*")
+
 @RestController
 @RequestMapping("/api/v1/reservas")
 public class ReservaController {
