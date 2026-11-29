@@ -1,5 +1,7 @@
 package com.example.BarberPage.service;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,9 +38,25 @@ public class ReservaService {
     }
 
     public ReservaDTO guardar(Reserva nuevaReserva) {
-    if (nuevaReserva.getUsuario() == null || nuevaReserva.getUsuario().getId() == null) {
-        throw new RuntimeException("Debes iniciar sesión para realizar una reserva");
-    }
+        if (nuevaReserva.getUsuario() == null || nuevaReserva.getUsuario().getId() == null) {
+            throw new RuntimeException("Debes iniciar sesión para realizar una reserva");
+        }
+
+        LocalDate hoy = LocalDate.now(ZoneId.of("America/Santiago"));
+        if (nuevaReserva.getFechaReserva().isBefore(hoy)) {
+            throw new RuntimeException("No puedes agendar una reserva en una fecha pasada");
+        }
+
+        boolean horarioOcupado = reservaRepository
+                .existsByFechaReservaAndHoraReservaAndEstadoNot(
+                        nuevaReserva.getFechaReserva(),
+                        nuevaReserva.getHoraReserva(),
+                        "CANCELADA"
+                );
+
+        if (horarioOcupado) {
+            throw new RuntimeException("Esa fecha y hora ya están reservadas. Por favor elige otro horario.");
+        }
 
         Usuario usuario = usuarioRepository.findById(nuevaReserva.getUsuario().getId())
                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado con el id: " + nuevaReserva.getUsuario().getId()));
@@ -51,7 +69,6 @@ public class ReservaService {
         Reserva reservaGuardada = reservaRepository.save(nuevaReserva);
         return convertirADTO(reservaGuardada);
     }
-
     public Reserva actualizarReserva(Integer id, Reserva reservaActualizada) {
         Reserva reserva = reservaRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("No se encuentra la reserva con el id: " + id));
@@ -78,6 +95,21 @@ public class ReservaService {
                 .orElseThrow(() -> new RuntimeException("No se puede eliminar, la reserva no existe con el id: " + id));
         reservaRepository.delete(reserva);
         return "Reserva eliminada exitosamente";
+    }
+
+    public List<ReservaDTO> obtenerReservasPorUsuario(Integer usuarioId) {
+    return reservaRepository.findByUsuarioIdOrderByFechaReservaDescHoraReservaDesc(usuarioId)
+            .stream()
+            .map(this::convertirADTO)
+            .toList();
+    }
+
+    public ReservaDTO cambiarEstado(Integer id, String nuevoEstado) {
+        Reserva reserva = reservaRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("No se encuentra la reserva con el id: " + id));
+        reserva.setEstado(nuevoEstado.trim().toUpperCase());
+        Reserva reservaGuardada = reservaRepository.save(reserva);
+        return convertirADTO(reservaGuardada);
     }
 
     public ReservaDTO convertirADTO(Reserva reserva) {

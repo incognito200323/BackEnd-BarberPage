@@ -1,6 +1,7 @@
 package com.example.BarberPage.controller;
 
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -87,4 +88,37 @@ public class ReservaController {
             return new ResponseEntity<>(e.getMessage(), HttpStatus.NOT_FOUND);
         }
     }
+
+    @GetMapping(value = "/usuario/{usuarioId}", produces = MediaTypes.HAL_JSON_VALUE)
+    public ResponseEntity<?> listarPorUsuario(@PathVariable Integer usuarioId) {
+    List<ReservaDTO> reservas = reservaService.obtenerReservasPorUsuario(usuarioId);
+    if (reservas.isEmpty()) {
+        return new ResponseEntity<>(HttpStatus.NO_CONTENT);
+    }
+
+    List<EntityModel<ReservaDTO>> reservaModels = reservas.stream()
+            .map(assembler::toModel)
+            .collect(Collectors.toList());
+
+    CollectionModel<EntityModel<ReservaDTO>> collectionModel = CollectionModel.of(reservaModels,
+            linkTo(methodOn(ReservaController.class).listarPorUsuario(usuarioId)).withSelfRel());
+
+    return new ResponseEntity<>(collectionModel, HttpStatus.OK);
+    }
+
+    @PutMapping(value = "/{id}/estado", produces = MediaTypes.HAL_JSON_VALUE)
+    public ResponseEntity<?> actualizarEstado(
+        @PathVariable Integer id,
+        @RequestBody Map<String, String> body) {
+    try {
+        String nuevoEstado = body.get("estado");
+        if (nuevoEstado == null || nuevoEstado.isBlank()) {
+            return new ResponseEntity<>("El estado es obligatorio", HttpStatus.BAD_REQUEST);
+        }
+        ReservaDTO dto = reservaService.cambiarEstado(id, nuevoEstado);
+        return ResponseEntity.ok(assembler.toModel(dto));
+    } catch (RuntimeException e) {
+        return new ResponseEntity<>(e.getMessage(), HttpStatus.NOT_FOUND);
+    }
+}
 }
