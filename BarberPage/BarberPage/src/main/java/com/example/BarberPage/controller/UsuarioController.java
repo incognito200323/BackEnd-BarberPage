@@ -12,6 +12,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+
+import com.example.BarberPage.DTO.LoginRequest;
 import com.example.BarberPage.DTO.UsuarioDTO;
 import com.example.BarberPage.assemblers.UsuarioAssembler;
 import com.example.BarberPage.model.Usuario;
@@ -84,6 +86,16 @@ public class UsuarioController {
             return new ResponseEntity<>(mensaje, HttpStatus.OK);
         } catch (RuntimeException e) {
             return new ResponseEntity<>(e.getMessage(), HttpStatus.NOT_FOUND);
+        }
+    }
+
+    @PostMapping(value = "/login", produces = MediaTypes.HAL_JSON_VALUE)
+    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {
+        try {
+            UsuarioDTO dto = usuarioService.login(request.getEmail(), request.getContrasena());
+            return ResponseEntity.ok(assembler.toModel(dto));
+        } catch (RuntimeException e) {
+            return new ResponseEntity<>(e.getMessage(), HttpStatus.UNAUTHORIZED);
         }
     }
 }

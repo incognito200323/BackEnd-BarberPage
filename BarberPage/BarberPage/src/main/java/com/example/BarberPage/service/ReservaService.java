@@ -7,7 +7,9 @@ import org.springframework.stereotype.Service;
 
 import com.example.BarberPage.DTO.ReservaDTO;
 import com.example.BarberPage.model.Reserva;
+import com.example.BarberPage.model.Usuario;
 import com.example.BarberPage.repository.ReservaRepository;
+import com.example.BarberPage.repository.UsuarioRepository;
 
 import jakarta.transaction.Transactional;
 
@@ -17,6 +19,9 @@ public class ReservaService {
 
     @Autowired
     private ReservaRepository reservaRepository;
+
+    @Autowired
+    private UsuarioRepository usuarioRepository;
 
     public List<ReservaDTO> obtenerReservas() {
         return reservaRepository.findAll().stream()
@@ -31,6 +36,18 @@ public class ReservaService {
     }
 
     public ReservaDTO guardar(Reserva nuevaReserva) {
+    if (nuevaReserva.getUsuario() == null || nuevaReserva.getUsuario().getId() == null) {
+        throw new RuntimeException("Debes iniciar sesión para realizar una reserva");
+    }
+
+        Usuario usuario = usuarioRepository.findById(nuevaReserva.getUsuario().getId())
+                .orElseThrow(() -> new RuntimeException("Usuario no encontrado con el id: " + nuevaReserva.getUsuario().getId()));
+        nuevaReserva.setUsuario(usuario);
+
+        if (nuevaReserva.getDetallesReserva() != null) {
+            nuevaReserva.getDetallesReserva().forEach(detalle -> detalle.setReserva(nuevaReserva));
+        }
+
         Reserva reservaGuardada = reservaRepository.save(nuevaReserva);
         return convertirADTO(reservaGuardada);
     }

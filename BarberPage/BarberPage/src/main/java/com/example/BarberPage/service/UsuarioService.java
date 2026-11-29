@@ -3,10 +3,13 @@ package com.example.BarberPage.service;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import com.example.BarberPage.DTO.UsuarioDTO;
+import com.example.BarberPage.model.Rol;
 import com.example.BarberPage.model.Usuario;
+import com.example.BarberPage.repository.RolRepository;
 import com.example.BarberPage.repository.UsuarioRepository;
 
 import jakarta.transaction.Transactional;
@@ -17,6 +20,11 @@ public class UsuarioService {
 
     @Autowired
     private UsuarioRepository usuarioRepository;
+
+    @Autowired
+    private RolRepository rolRepository;
+
+    private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     public List<UsuarioDTO> obtenerUsuarios() {
         return usuarioRepository.findAll().stream()
@@ -31,8 +39,35 @@ public class UsuarioService {
     }
 
     public UsuarioDTO guardar(Usuario nuevoUsuario) {
+        if (usuarioRepository.findByEmail(nuevoUsuario.getEmail()).isPresent()) {
+            throw new RuntimeException("Ya existe una cuenta registrada con ese correo");
+        }
+
+        if (nuevoUsuario.getRol() == null) {
+            Rol rolCliente = rolRepository.findByNombreRol("CLIENTE")
+                    .orElseGet(() -> {
+                        Rol nuevoRol = new Rol();
+                        nuevoRol.setNombreRol("CLIENTE");
+                        return rolRepository.save(nuevoRol);
+                    });
+            nuevoUsuario.setRol(rolCliente);
+        }
+
+        nuevoUsuario.setContrasena(passwordEncoder.encode(nuevoUsuario.getContrasena()));
+
         Usuario usuarioGuardado = usuarioRepository.save(nuevoUsuario);
         return convertirADTO(usuarioGuardado);
+    }
+
+    public UsuarioDTO login(String email, String contrasena) {
+        Usuario usuario = usuarioRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Correo o contraseña incorrectos"));
+
+        if (!passwordEncoder.matches(contrasena, usuario.getContrasena())) {
+            throw new RuntimeException("Correo o contraseña incorrectos");
+        }
+
+        return convertirADTO(usuario);
     }
 
     public Usuario actualizarUsuario(Integer id, Usuario usuarioActualizado) {
@@ -47,8 +82,8 @@ public class UsuarioService {
         if (usuarioActualizado.getTelefono() != null) {
             usuario.setTelefono(usuarioActualizado.getTelefono());
         }
-        if (usuarioActualizado.getContrasena() != null) {
-            usuario.setContrasena(usuarioActualizado.getContrasena());
+        if (usuarioActualizado.getContrasena() != null && !usuarioActualizado.getContrasena().isBlank()) {
+            usuario.setContrasena(passwordEncoder.encode(usuarioActualizado.getContrasena()));
         }
         if (usuarioActualizado.getRol() != null) {
             usuario.setRol(usuarioActualizado.getRol());
