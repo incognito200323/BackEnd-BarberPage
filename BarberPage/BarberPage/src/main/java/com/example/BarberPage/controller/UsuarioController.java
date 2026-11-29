@@ -1,6 +1,7 @@
 package com.example.BarberPage.controller;
 
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -90,12 +91,19 @@ public class UsuarioController {
     }
 
     @PostMapping(value = "/login", produces = MediaTypes.HAL_JSON_VALUE)
-    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {
-        try {
-            UsuarioDTO dto = usuarioService.login(request.getEmail(), request.getContrasena());
-            return ResponseEntity.ok(assembler.toModel(dto));
-        } catch (RuntimeException e) {
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.UNAUTHORIZED);
+    public ResponseEntity<?> login(@RequestBody Map<String, String> credenciales) {
+    try {
+        String email = credenciales.get("email");
+        String contrasena = credenciales.get("contrasena");
+
+        if (email == null || email.isBlank() || contrasena == null || contrasena.isBlank()) {
+            return ResponseEntity.badRequest().body("Debes ingresar correo y contraseña");
         }
+
+        UsuarioDTO usuario = usuarioService.login(email.trim(), contrasena);
+        return ResponseEntity.ok(usuario);
+    } catch (RuntimeException e) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(e.getMessage());
     }
+}
 }
