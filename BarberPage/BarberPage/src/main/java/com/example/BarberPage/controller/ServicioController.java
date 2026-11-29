@@ -21,6 +21,7 @@ import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/v1/servicios")
+@CrossOrigin(origins = "*")
 public class ServicioController {
 
     @Autowired
