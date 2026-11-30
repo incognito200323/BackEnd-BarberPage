@@ -33,8 +33,9 @@ public class SecurityConfig {
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                // Preflight CORS
+                // Preflight CORS y manejo de errores
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                .requestMatchers("/error").permitAll()
 
                 // Swagger / OpenAPI
                 .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
@@ -52,25 +53,25 @@ public class SecurityConfig {
                 // Roles: gestión solo ADMIN
                 .requestMatchers("/api/v1/roles/**").hasRole("ADMIN")
 
-                // Usuarios: listar todos y eliminar solo ADMIN; ver/editar perfil autenticado
+                // Usuarios: listar todos y eliminar solo ADMIN; resto autenticados
                 .requestMatchers(HttpMethod.GET, "/api/v1/usuarios").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.DELETE, "/api/v1/usuarios/**").hasRole("ADMIN")
-                .requestMatchers("/api/v1/usuarios/**").hasAnyRole("ADMIN", "VENDEDOR", "CLIENTE")
+                .requestMatchers("/api/v1/usuarios/**").hasAnyRole("ADMIN", "USUARIO")
 
-                // Reservas: listar todas y eliminar ADMIN/VENDEDOR; resto autenticados
-                .requestMatchers(HttpMethod.GET, "/api/v1/reservas").hasAnyRole("ADMIN", "VENDEDOR")
-                .requestMatchers(HttpMethod.DELETE, "/api/v1/reservas/**").hasAnyRole("ADMIN", "VENDEDOR")
-                .requestMatchers("/api/v1/reservas/**").hasAnyRole("ADMIN", "VENDEDOR", "CLIENTE")
+                // Reservas: listar todas y eliminar solo ADMIN; resto autenticados
+                .requestMatchers(HttpMethod.GET, "/api/v1/reservas").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.DELETE, "/api/v1/reservas/**").hasRole("ADMIN")
+                .requestMatchers("/api/v1/reservas/**").hasAnyRole("ADMIN", "USUARIO")
 
-                // Detalles de reserva: eliminar solo ADMIN/VENDEDOR; resto autenticados
-                .requestMatchers(HttpMethod.DELETE, "/api/v1/detalles-reserva/**").hasAnyRole("ADMIN", "VENDEDOR")
-                .requestMatchers("/api/v1/detalles-reserva/**").hasAnyRole("ADMIN", "VENDEDOR", "CLIENTE")
+                // Detalles de reserva: eliminar solo ADMIN; resto autenticados
+                .requestMatchers(HttpMethod.DELETE, "/api/v1/detalles-reserva/**").hasRole("ADMIN")
+                .requestMatchers("/api/v1/detalles-reserva/**").hasAnyRole("ADMIN", "USUARIO")
 
-                // Pagos: listar todos, editar y eliminar solo ADMIN/VENDEDOR; resto autenticados
-                .requestMatchers(HttpMethod.GET, "/api/v1/pagos").hasAnyRole("ADMIN", "VENDEDOR")
-                .requestMatchers(HttpMethod.PUT, "/api/v1/pagos/**").hasAnyRole("ADMIN", "VENDEDOR")
-                .requestMatchers(HttpMethod.DELETE, "/api/v1/pagos/**").hasAnyRole("ADMIN", "VENDEDOR")
-                .requestMatchers("/api/v1/pagos/**").hasAnyRole("ADMIN", "VENDEDOR", "CLIENTE")
+                // Pagos: listar todos, editar y eliminar solo ADMIN; resto autenticados
+                .requestMatchers(HttpMethod.GET, "/api/v1/pagos").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.PUT, "/api/v1/pagos/**").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.DELETE, "/api/v1/pagos/**").hasRole("ADMIN")
+                .requestMatchers("/api/v1/pagos/**").hasAnyRole("ADMIN", "USUARIO")
 
                 // Cualquier otra ruta requiere autenticación
                 .anyRequest().authenticated()
