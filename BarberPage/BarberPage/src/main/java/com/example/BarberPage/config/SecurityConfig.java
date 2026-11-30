@@ -56,22 +56,22 @@ public class SecurityConfig {
                 // Usuarios: listar todos y eliminar solo ADMIN; resto autenticados
                 .requestMatchers(HttpMethod.GET, "/api/v1/usuarios").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.DELETE, "/api/v1/usuarios/**").hasRole("ADMIN")
-                .requestMatchers("/api/v1/usuarios/**").hasAnyRole("ADMIN", "USUARIO")
+                .requestMatchers("/api/v1/usuarios/**").hasAnyRole("ADMIN", "CLIENTE")
 
                 // Reservas: listar todas y eliminar solo ADMIN; resto autenticados
                 .requestMatchers(HttpMethod.GET, "/api/v1/reservas").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.DELETE, "/api/v1/reservas/**").hasRole("ADMIN")
-                .requestMatchers("/api/v1/reservas/**").hasAnyRole("ADMIN", "USUARIO")
+                .requestMatchers("/api/v1/reservas/**").hasAnyRole("ADMIN", "CLIENTE")
 
                 // Detalles de reserva: eliminar solo ADMIN; resto autenticados
                 .requestMatchers(HttpMethod.DELETE, "/api/v1/detalles-reserva/**").hasRole("ADMIN")
-                .requestMatchers("/api/v1/detalles-reserva/**").hasAnyRole("ADMIN", "USUARIO")
+                .requestMatchers("/api/v1/detalles-reserva/**").hasAnyRole("ADMIN", "CLIENTE")
 
                 // Pagos: listar todos, editar y eliminar solo ADMIN; resto autenticados
                 .requestMatchers(HttpMethod.GET, "/api/v1/pagos").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PUT, "/api/v1/pagos/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.DELETE, "/api/v1/pagos/**").hasRole("ADMIN")
-                .requestMatchers("/api/v1/pagos/**").hasAnyRole("ADMIN", "USUARIO")
+                .requestMatchers("/api/v1/pagos/**").hasAnyRole("ADMIN", "CLIENTE")
 
                 // Cualquier otra ruta requiere autenticación
                 .anyRequest().authenticated()
