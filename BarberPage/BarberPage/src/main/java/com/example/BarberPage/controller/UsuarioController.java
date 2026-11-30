@@ -12,7 +12,7 @@ import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
+import com.example.BarberPage.service.JwtService;
 
 import com.example.BarberPage.DTO.LoginRequest;
 import com.example.BarberPage.DTO.UsuarioDTO;
@@ -31,6 +31,9 @@ public class UsuarioController {
 
     @Autowired
     private UsuarioAssembler assembler;
+
+    @Autowired
+    private JwtService jwtService;
 
     @GetMapping(produces = MediaTypes.HAL_JSON_VALUE)
     public ResponseEntity<?> listar() {
@@ -90,20 +93,25 @@ public class UsuarioController {
         }
     }
 
-    @PostMapping(value = "/login", produces = MediaTypes.HAL_JSON_VALUE)
+    @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody Map<String, String> credenciales) {
-    try {
-        String email = credenciales.get("email");
-        String contrasena = credenciales.get("contrasena");
+        try {
+            String email = credenciales.get("email");
+            String contrasena = credenciales.get("contrasena");
 
-        if (email == null || email.isBlank() || contrasena == null || contrasena.isBlank()) {
-            return ResponseEntity.badRequest().body("Debes ingresar correo y contraseña");
+            if (email == null || email.isBlank() || contrasena == null || contrasena.isBlank()) {
+                return ResponseEntity.badRequest().body("Debes ingresar correo y contraseña");
+            }
+
+            UsuarioDTO usuario = usuarioService.login(email.trim(), contrasena);
+            String token = jwtService.generarToken(usuario.getEmail(), usuario.getRolNombre());
+
+            return ResponseEntity.ok(Map.of(
+                    "token", token,
+                    "usuario", usuario
+            ));
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(e.getMessage());
         }
-
-        UsuarioDTO usuario = usuarioService.login(email.trim(), contrasena);
-        return ResponseEntity.ok(usuario);
-    } catch (RuntimeException e) {
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(e.getMessage());
     }
-}
 }
